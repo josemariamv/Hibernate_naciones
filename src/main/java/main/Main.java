@@ -2,6 +2,7 @@ package main;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
@@ -40,7 +41,7 @@ public class Main {
 			//paisesQueEmpiezanPor(em, "Sp");
 			
 			// INSERT
-			insertaContinente(em,"Chiquitistán");
+			//insertaContinente(em,"Chiquitistán");
 			//insertaRegion(em,"Región de la Pradera", "Chiquitistán");
 			//insertaEstadisticas(em,"Spain",2026,49935642,1690000000000L);
 			//insertaIdiomaenPais(em,"Spain","Shambala",true);
@@ -215,13 +216,47 @@ public class Main {
 	
 	public static void borraContinente(EntityManager em, String continente) {
 		// borra entidad con dependencias
+		
+		// IMPORTANTE: hay dos países que tienen el día del día nacional a 0: Israel y Slovenia.
+		// Eso hace que hibernate provoque una excepción al recuperarlos
+		// Es un error de los datos de la base de datos y no de hibernate. El no sabe como tratar esa fecha
+		// Lo solucionamos con este query:
+		// UPDATE countries SET national_day = NULL WHERE name = "Israel" or name = "Slovenia";
+		
 		EntityTransaction tx = em.getTransaction();
 		String jpql = "FROM Continents WHERE name = :continente";
 		try {
 			tx.begin();
 			Continents c = em.createQuery(jpql, Continents.class).setParameter("continente", continente)
 					.getSingleResult();
-		
+			// obtenemos las regiones del continente
+			Set<Regions> regiones = c.getRegionses();
+			for(Regions r:regiones) {
+				System.out.println("- Borrando región " + r.getName());
+				// obtenemos los paises de cada región
+				Set<Countries> paises = r.getCountrieses();
+				for(Countries p:paises) {
+					// obtenemos las estadísticas de cada pais y las borramos
+					Set<CountryStats> estadisticas = p.getCountryStatses();
+					for(CountryStats e:estadisticas) {
+						System.out.println("Borrando estadísticas...");
+						em.remove(e);
+					}
+					// obtenemos las referencias a los idiomas hablados en cada pais y las borramos
+					Set<CountryLanguages> idiomas = p.getCountryLanguageses();
+					for(CountryLanguages i:idiomas) {
+						System.out.println("Borrando relación con idioma...");
+						em.remove(i);
+					}
+					// borramos el país
+					System.out.println("   - Borrando pais " + p.getName());
+					em.remove(p);
+				}
+				// borramos la región
+				em.remove(r);
+			}
+			// borramos el continente
+			em.remove(c);
 			tx.commit();
 			System.out.println("Continente eliminado y todas sus dependencias");
 		}catch (Exception e) {
