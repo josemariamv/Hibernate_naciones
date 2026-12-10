@@ -46,10 +46,12 @@ public class Main {
 			//insertaIdiomaenPais(em,"Spain","Shambala",true);
 			
 			//UPDATE
+			//modificaNombrePais(em,"Spain","España");
 			//modificaPais(em,"Spain",505990, LocalDate.of(1987, 10, 12));
 			
 			//DELETE
 			//borraRegion(em,"Región de la Pradera");
+			borraContinente(em,"Europe");
 			
 		} catch (Exception e) {
 			System.out.println("Error: " + e.getMessage());
@@ -146,6 +148,23 @@ public class Main {
 		}
 	}
 	
+	public static void modificaNombrePais(EntityManager em, String antiguo, String nuevo) {
+		// Modifica los datos de una entidad
+		EntityTransaction tx = em.getTransaction();
+		String jpql = "FROM Countries WHERE name = :pais";
+		try {
+			tx.begin();
+			Countries c = em.createQuery(jpql, Countries.class).setParameter("pais", antiguo)
+					.getSingleResult();
+			c.setName(nuevo);
+			tx.commit();
+			System.out.println("Datos modificados con éxito");
+		}catch (Exception e) {
+			tx.rollback();
+			System.out.println("Error: " + e.getMessage());
+		}		
+	}
+	
 	public static void modificaPais(EntityManager em, String pais,int area, LocalDate fecha) {
 		// Modifica los datos de una entidad
 		EntityTransaction tx = em.getTransaction();
@@ -194,6 +213,22 @@ public class Main {
 		}
 	}
 	
+	public static void borraContinente(EntityManager em, String continente) {
+		// borra entidad con dependencias
+		EntityTransaction tx = em.getTransaction();
+		String jpql = "FROM Continents WHERE name = :continente";
+		try {
+			tx.begin();
+			Continents c = em.createQuery(jpql, Continents.class).setParameter("continente", continente)
+					.getSingleResult();
+		
+			tx.commit();
+			System.out.println("Continente eliminado y todas sus dependencias");
+		}catch (Exception e) {
+			tx.rollback();
+			System.out.println("Error: " + e.getMessage());
+		}
+	}	
 	public static void listadoNombresPaises(EntityManager em){
 		String jpql = "SELECT pais.name FROM Countries pais";
 		List<String> listaNombres = em.createQuery(jpql, String.class).getResultList();
