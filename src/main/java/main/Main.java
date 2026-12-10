@@ -40,7 +40,7 @@ public class Main {
 			//paisesQueEmpiezanPor(em, "Sp");
 			
 			// INSERT
-			//insertaContinente(em,"Chiquitistán");
+			insertaContinente(em,"Chiquitistán");
 			//insertaRegion(em,"Región de la Pradera", "Chiquitistán");
 			//insertaEstadisticas(em,"Spain",2026,49935642,1690000000000L);
 			//insertaIdiomaenPais(em,"Spain","Shambala",true);
